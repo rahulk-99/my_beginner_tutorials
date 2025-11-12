@@ -10,9 +10,10 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 
-# Custom message
+# Custom message and service
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/CustomString.msg"
+  "srv/ChangeString.srv"
 )
 
 # Get typesupport target for custom messages
@@ -38,6 +39,12 @@ install(TARGETS
   publisher
   subscriber
   DESTINATION lib/${PROJECT_NAME})
+
+# Install launch files
+install(DIRECTORY
+  launch
+  DESTINATION share/${PROJECT_NAME}/
+)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
