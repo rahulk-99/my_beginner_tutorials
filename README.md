@@ -4,7 +4,7 @@
 
 This repository contains the `beginner_tutorials` ROS 2 package, which includes both a publisher and subscriber node that work with custom string messages. The package demonstrates basic ROS 2 pub/sub functionality with a custom message type.
 
-**Note**: This repository root contains the ROS 2 package files directly. When cloning, clone it into your colcon workspace's `src` directory as `beginner_tutorials`.
+**Note**: This repository root contains the ROS 2 package files directly. Clone it into your colcon workspace's `src` directory as `beginner_tutorials`.
 
 ### Features
 
@@ -30,47 +30,29 @@ This repository contains the `beginner_tutorials` ROS 2 package, which includes 
 
 ## Build Instructions
 
-### Option 1: Using a Colcon Workspace (Recommended)
-
-1. **Clone this repository into your workspace's src directory as `beginner_tutorials`**:
+1. **Create a colcon workspace (if you don't have one)**:
    ```bash
-   cd /path/to/your/colcon_workspace/src
+   mkdir -p ~/colcon_ws/src
+   cd ~/colcon_ws/src
+   ```
+
+2. **Clone this repository as `beginner_tutorials`**:
+   ```bash
    git clone https://github.com/rahulk-99/my_beginner_tutorials.git beginner_tutorials
    ```
-   
-   This will create `workspace/src/beginner_tutorials/` with all package files.
 
-2. **Source ROS 2 environment**:
+3. **Source ROS 2 environment**:
    ```bash
    source /opt/ros/humble/setup.bash
    ```
 
-3. **Build the package**:
+4. **Build the package**:
    ```bash
-   cd /path/to/your/colcon_workspace
+   cd ~/colcon_ws
    colcon build --packages-select beginner_tutorials
    ```
 
-4. **Source the workspace**:
-   ```bash
-   source install/setup.bash
-   ```
-
-### Option 2: Standalone Build
-
-1. **Source ROS 2 environment**:
-   ```bash
-   source /opt/ros/humble/setup.bash
-   ```
-
-2. **Navigate to the cloned directory and build**:
-   ```bash
-   cd beginner_tutorials
-   mkdir -p build && cd build
-   cmake .. && make
-   ```
-
-3. **Source the build** (if needed):
+5. **Source the workspace**:
    ```bash
    source install/setup.bash
    ```
@@ -97,13 +79,10 @@ This repository contains the `beginner_tutorials` ROS 2 package, which includes 
    ros2 topic echo /chatter
    ```
 
-## Repository Structure
-
-This repository root contains the ROS 2 package files directly:
+## Package Structure
 
 ```
-my_beginner_tutorials/ (repository root)
-├── README.md               # This file
+beginner_tutorials/
 ├── CMakeLists.txt          # Build configuration
 ├── package.xml             # Package manifest
 ├── msg/
@@ -113,16 +92,6 @@ my_beginner_tutorials/ (repository root)
 │   └── subscriber.cpp      # Subscriber node source code
 └── include/
     └── beginner_tutorials/ # Header files (if needed)
-```
-
-When cloned into a workspace as `beginner_tutorials`, the structure becomes:
-```
-workspace/src/beginner_tutorials/
-├── CMakeLists.txt
-├── package.xml
-├── msg/
-├── src/
-└── include/
 ```
 
 ## Custom Message
@@ -144,5 +113,5 @@ Apache-2.0
 
 ## Maintainer
 
-rahulk99 <rahuliitdh789@gmail.com>
+rahulk99 <rahulk99@umd.edu>
 
