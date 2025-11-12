@@ -9,8 +9,11 @@ This repository contains the `beginner_tutorials` ROS 2 package, which includes 
 ### Features
 
 - Custom message type (`CustomString`) containing a string data field and an integer count field
-- Publisher node (`publisher`) that publishes custom messages at 2 Hz
+- Custom service (`ChangeString`) to dynamically change the publisher's base output string
+- Publisher node (`publisher`) that publishes custom messages at configurable frequency
 - Subscriber node (`subscriber`) that subscribes to and displays custom messages
+- Launch file that starts both nodes with configurable parameters
+- Comprehensive logging using all five ROS 2 logging levels (DEBUG, INFO, WARN, ERROR, FATAL)
 - Code follows Google C++ Style Guide conventions
 
 ## Dependencies
@@ -24,8 +27,9 @@ This repository contains the `beginner_tutorials` ROS 2 package, which includes 
 ### Required ROS 2 Packages
 
 - `rclcpp` - ROS 2 C++ client library
-- `rosidl_default_generators` - For generating custom message interfaces
+- `rosidl_default_generators` - For generating custom message and service interfaces
 - `rosidl_default_runtime` - Runtime support for generated interfaces
+- `launch_ros` - ROS 2 launch system for Python launch files
 - `ament_cmake` - Build system for ROS 2 packages
 
 ## Build Instructions
@@ -79,14 +83,104 @@ This repository contains the `beginner_tutorials` ROS 2 package, which includes 
    ros2 topic echo /chatter
    ```
 
+## Using the Service
+
+The publisher node provides a service called `/change_string` that allows you to dynamically change the base output string used in published messages.
+
+### Service Definition
+
+- **Service Name**: `/change_string`
+- **Request**: `string new_base_string` - The new base string to use
+- **Response**: `bool success` - Whether the change was successful, `string message` - Status message
+
+### Calling the Service
+
+1. **List available services**:
+   ```bash
+   ros2 service list
+   ```
+
+2. **Check service type**:
+   ```bash
+   ros2 service type /change_string
+   ```
+
+3. **View service definition**:
+   ```bash
+   ros2 interface show beginner_tutorials/srv/ChangeString
+   ```
+
+4. **Call the service to change the base string**:
+   ```bash
+   ros2 service call /change_string beginner_tutorials/srv/ChangeString "{new_base_string: 'New message: '}"
+   ```
+
+   Example with a different string:
+   ```bash
+   ros2 service call /change_string beginner_tutorials/srv/ChangeString "{new_base_string: 'Hello from ROS 2! Count is: '}"
+   ```
+
+5. **Verify the change**: The publisher will immediately start using the new base string in its published messages.
+
+## Using the Launch File
+
+A launch file is provided to start both nodes simultaneously with configurable parameters.
+
+### Launch File Usage
+
+1. **Launch both nodes with default frequency (2.0 Hz)**:
+   ```bash
+   ros2 launch beginner_tutorials pub_sub.launch.py
+   ```
+
+2. **Launch with custom publish frequency**:
+   ```bash
+   ros2 launch beginner_tutorials pub_sub.launch.py frequency:=1.0
+   ```
+
+   This sets the publisher to publish at 1.0 Hz (once per second).
+
+3. **Launch with different frequency**:
+   ```bash
+   ros2 launch beginner_tutorials pub_sub.launch.py frequency:=5.0
+   ```
+
+   This sets the publisher to publish at 5.0 Hz (5 times per second).
+
+### Launch File Parameters
+
+- `frequency` (default: 2.0) - Publish frequency in Hz for the publisher node
+
+## Logging Levels
+
+Both nodes use all five ROS 2 logging levels:
+
+- **DEBUG**: Detailed diagnostic information (initialization details, state information)
+- **INFO**: Normal operational messages (node startup, message publishing/receiving)
+- **WARN**: Warning messages for non-critical issues (high message count, count mismatches)
+- **ERROR**: Error messages for failures (service call failures, empty messages)
+- **FATAL**: Fatal errors that prevent node operation (exceptions in main)
+
+To view logs with different levels, use `rqt_console`:
+```bash
+ros2 run rqt_console rqt_console
+```
+
+You can filter logs by level using the logger level GUI in rqt_console.
+
 ## Package Structure
 
 ```
 beginner_tutorials/
 ├── CMakeLists.txt          # Build configuration
 ├── package.xml             # Package manifest
+├── LICENSE                 # Apache-2.0 license file
 ├── msg/
 │   └── CustomString.msg    # Custom message definition
+├── srv/
+│   └── ChangeString.srv     # Custom service definition
+├── launch/
+│   └── pub_sub.launch.py   # Launch file for both nodes
 ├── src/
 │   ├── publisher.cpp       # Publisher node source code
 │   └── subscriber.cpp      # Subscriber node source code
@@ -100,12 +194,19 @@ The `CustomString` message contains:
 - `string data` - The message content
 - `int32 count` - A counter value
 
+## Custom Service
+
+The `ChangeString` service allows dynamic modification of the publisher's base output string:
+- **Request**: `string new_base_string` - The new base string to use
+- **Response**: `bool success` - Success status, `string message` - Status message
+
 ## Code Style
 
 The code follows the Google C++ Style Guide with the following modifications:
 - Uses ROS 2 naming conventions for nodes and topics
-- Follows ROS 2 logging practices (RCLCPP_INFO)
+- Follows ROS 2 logging practices using _STREAM APIs (RCLCPP_DEBUG_STREAM, RCLCPP_INFO_STREAM, etc.)
 - Uses modern C++ features (smart pointers, chrono literals)
+- Comprehensive Doxygen documentation for all classes and functions
 
 ## License
 
