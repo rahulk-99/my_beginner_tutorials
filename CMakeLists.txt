@@ -15,23 +15,23 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/CustomString.msg"
 )
 
+# Get typesupport target for custom messages
+rosidl_get_typesupport_target(cpp_typesupport_target
+  ${PROJECT_NAME} "rosidl_typesupport_cpp")
+
 # Publisher executable
 add_executable(publisher src/publisher.cpp)
 ament_target_dependencies(publisher
   rclcpp
 )
-
-rosidl_target_interfaces(publisher
-  ${PROJECT_NAME} "rosidl_typesupport_cpp")
+target_link_libraries(publisher "${cpp_typesupport_target}")
 
 # Subscriber executable
 add_executable(subscriber src/subscriber.cpp)
 ament_target_dependencies(subscriber
   rclcpp
 )
-
-rosidl_target_interfaces(subscriber
-  ${PROJECT_NAME} "rosidl_typesupport_cpp")
+target_link_libraries(subscriber "${cpp_typesupport_target}")
 
 # Install executables
 install(TARGETS
