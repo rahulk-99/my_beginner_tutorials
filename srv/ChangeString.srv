@@ -1,0 +1,7 @@
+# Request
+string new_base_string
+---
+# Response
+bool success
+string message
+
