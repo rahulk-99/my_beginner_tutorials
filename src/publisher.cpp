@@ -18,12 +18,15 @@
  */
 
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include <string>
 
 #include "beginner_tutorials/msg/custom_string.hpp"
 #include "beginner_tutorials/srv/change_string.hpp"
+#include "geometry_msgs/msg/transform_stamped.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include "tf2_ros/transform_broadcaster.h"
 
 using namespace std::chrono_literals;
 
@@ -34,6 +37,7 @@ using namespace std::chrono_literals;
  * This class implements a publisher node that:
  * - Publishes CustomString messages at a configurable frequency
  * - Provides a service to change the base output string dynamically
+ * - Broadcasts TF2 transform from /world to /talk frame
  * - Uses all five ROS 2 logging levels (DEBUG, INFO, WARN, ERROR, FATAL)
  * - Supports runtime parameter configuration for publish frequency
  */
@@ -46,9 +50,12 @@ class Publisher : public rclcpp::Node {
    * - A publisher on the /chatter topic
    * - A timer for periodic message publishing (default 2.0 Hz)
    * - A service server for changing the base output string
+   * - A TF2 transform broadcaster for /talk frame
    * - ROS 2 parameter for publish frequency
    */
   Publisher() : Node("publisher"), count_(0), base_string_("Hello, ROS 2! Message count: ") {
+    // Initialize TF2 transform broadcaster
+    tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
     // Declare parameter for publish frequency (default: 2.0 Hz = 500ms)
     this->declare_parameter<double>("publish_frequency", 2.0);
     double frequency = this->get_parameter("publish_frequency").as_double();
@@ -72,11 +79,13 @@ class Publisher : public rclcpp::Node {
     // Use DEBUG_STREAM for detailed initialization info
     RCLCPP_DEBUG_STREAM(this->get_logger(), "Initial base string: '" << base_string_ 
                         << "', Topic: /chatter, Queue size: 10");
+    RCLCPP_DEBUG_STREAM(this->get_logger(), "TF2 broadcaster initialized. "
+                        << "Will broadcast /talk frame with parent /world");
   }
 
  private:
   /**
-   * @brief Timer callback function that publishes messages
+   * @brief Timer callback function that publishes messages and broadcasts TF transform
    */
   void timer_callback() {
     auto message = beginner_tutorials::msg::CustomString();
@@ -94,6 +103,35 @@ class Publisher : public rclcpp::Node {
     }
     
     publisher_->publish(message);
+    
+    // Broadcast TF2 transform from /world to /talk
+    geometry_msgs::msg::TransformStamped transform;
+    transform.header.stamp = this->now();
+    transform.header.frame_id = "world";
+    transform.child_frame_id = "talk";
+    
+    // Set non-zero translation (x=1.0, y=2.0, z=0.5)
+    transform.transform.translation.x = 1.0;
+    transform.transform.translation.y = 2.0;
+    transform.transform.translation.z = 0.5;
+    
+    // Set non-zero rotation (yaw = 0.5 radians around z-axis)
+    // Using quaternion: q = [0, 0, sin(θ/2), cos(θ/2)] for rotation around z-axis
+    double yaw = 0.5;  // 0.5 radians
+    transform.transform.rotation.x = 0.0;
+    transform.transform.rotation.y = 0.0;
+    transform.transform.rotation.z = std::sin(yaw / 2.0);
+    transform.transform.rotation.w = std::cos(yaw / 2.0);
+    
+    // Broadcast the transform
+    tf_broadcaster_->sendTransform(transform);
+    
+    // Use DEBUG_STREAM for TF broadcasting info
+    RCLCPP_DEBUG_STREAM(this->get_logger(), "Broadcasting TF transform: /world -> /talk "
+                        << "(translation: [" << transform.transform.translation.x << ", "
+                        << transform.transform.translation.y << ", "
+                        << transform.transform.translation.z << "])");
+    
     ++count_;
     
     // Use DEBUG_STREAM for detailed state information
@@ -136,6 +174,7 @@ class Publisher : public rclcpp::Node {
   rclcpp::Publisher<beginner_tutorials::msg::CustomString>::SharedPtr
       publisher_;
   rclcpp::Service<beginner_tutorials::srv::ChangeString>::SharedPtr service_;
+  std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
   size_t count_;
   std::string base_string_;
 };
