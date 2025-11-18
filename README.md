@@ -11,6 +11,7 @@ This repository contains the `beginner_tutorials` ROS 2 package, which includes 
 - Custom message type (`CustomString`) containing a string data field and an integer count field
 - Custom service (`ChangeString`) to dynamically change the publisher's base output string
 - Publisher node (`publisher`) that publishes custom messages at configurable frequency
+- Publisher node broadcasts TF2 transform from `/world` to `/talk` frame
 - Subscriber node (`subscriber`) that subscribes to and displays custom messages
 - Launch file that starts both nodes with configurable parameters
 - Comprehensive logging using all five ROS 2 logging levels (DEBUG, INFO, WARN, ERROR, FATAL)
@@ -18,50 +19,26 @@ This repository contains the `beginner_tutorials` ROS 2 package, which includes 
 
 ## Dependencies
 
-### Assumptions
-
-- **ROS 2 Distribution**: ROS 2 Humble Hawksbill
-- **Operating System**: Ubuntu 22.04 (or compatible)
-- **Build System**: colcon
-
-### Required ROS 2 Packages
-
-- `rclcpp` - ROS 2 C++ client library
-- `rosidl_default_generators` - For generating custom message and service interfaces
-- `rosidl_default_runtime` - Runtime support for generated interfaces
-- `launch_ros` - ROS 2 launch system for Python launch files
-- `ament_cmake` - Build system for ROS 2 packages
+- **ROS 2**: Humble Hawksbill
+- **OS**: Ubuntu 22.04 (or compatible)
+- **Required packages**: `rclcpp`, `geometry_msgs`, `tf2_ros`, `rosidl_default_generators`, `launch_ros`
 
 ## Build Instructions
 
-1. **Create a colcon workspace (if you don't have one)**:
-   ```bash
-   mkdir -p ~/colcon_ws/src
-   cd ~/colcon_ws/src
-   ```
+```bash
+# Create workspace
+mkdir -p ~/colcon_ws/src
+cd ~/colcon_ws/src
+git clone https://github.com/rahulk-99/my_beginner_tutorials.git beginner_tutorials
 
-2. **Clone this repository as `beginner_tutorials`**:
-   ```bash
-   git clone https://github.com/rahulk-99/my_beginner_tutorials.git beginner_tutorials
-   ```
+# Build
+cd ~/colcon_ws
+source /opt/ros/humble/setup.bash
+colcon build --packages-select beginner_tutorials
+source install/setup.bash
+```
 
-3. **Source ROS 2 environment**:
-   ```bash
-   source /opt/ros/humble/setup.bash
-   ```
-
-4. **Build the package**:
-   ```bash
-   cd ~/colcon_ws
-   colcon build --packages-select beginner_tutorials
-   ```
-
-5. **Source the workspace**:
-   ```bash
-   source install/setup.bash
-   ```
-
-## Run Instructions
+## Running Nodes
 
 1. **Source the workspace** (if not already sourced):
    ```bash
@@ -78,135 +55,135 @@ This repository contains the `beginner_tutorials` ROS 2 package, which includes 
    ros2 run beginner_tutorials subscriber
    ```
 
-   Alternatively, you can view messages using:
-   ```bash
-   ros2 topic echo /chatter
-   ```
+**Using launch file:**
+```bash
+ros2 launch beginner_tutorials pub_sub.launch.py
+ros2 launch beginner_tutorials pub_sub.launch.py frequency:=1.0  # Custom frequency
+```
 
 ## Using the Service
 
 The publisher node provides a service called `/change_string` that allows you to dynamically change the base output string used in published messages.
 
-### Service Definition
+### Service
+- Service: `/change_string`
+- Type: `beginner_tutorials/srv/ChangeString`
+- Usage:
+  ```bash
+  ros2 service call /change_string beginner_tutorials/srv/ChangeString "{new_base_string: 'New message: '}"
+  ```
 
-- **Service Name**: `/change_string`
-- **Request**: `string new_base_string` - The new base string to use
-- **Response**: `bool success` - Whether the change was successful, `string message` - Status message
+### TF2 Transform Broadcasting
+- Transform: `/world` → `/talk`
+- Translation: [1.0, 2.0, 0.5] meters
+- Rotation: yaw = 0.5 radians
 
-### Calling the Service
-
-1. **List available services**:
-   ```bash
-   ros2 service list
-   ```
-
-2. **Check service type**:
-   ```bash
-   ros2 service type /change_string
-   ```
-
-3. **View service definition**:
-   ```bash
-   ros2 interface show beginner_tutorials/srv/ChangeString
-   ```
-
-4. **Call the service to change the base string**:
-   ```bash
-   ros2 service call /change_string beginner_tutorials/srv/ChangeString "{new_base_string: 'New message: '}"
-   ```
-
-   Example with a different string:
-   ```bash
-   ros2 service call /change_string beginner_tutorials/srv/ChangeString "{new_base_string: 'Hello from ROS 2! Count is: '}"
-   ```
-
-5. **Verify the change**: The publisher will immediately start using the new base string in its published messages.
-
-## Using the Launch File
-
-A launch file is provided to start both nodes simultaneously with configurable parameters.
-
-### Launch File Usage
-
-1. **Launch both nodes with default frequency (2.0 Hz)**:
-   ```bash
-   ros2 launch beginner_tutorials pub_sub.launch.py
-   ```
-
-2. **Launch with custom publish frequency**:
-   ```bash
-   ros2 launch beginner_tutorials pub_sub.launch.py frequency:=1.0
-   ```
-
-   This sets the publisher to publish at 1.0 Hz (once per second).
-
-3. **Launch with different frequency**:
-   ```bash
-   ros2 launch beginner_tutorials pub_sub.launch.py frequency:=5.0
-   ```
-
-   This sets the publisher to publish at 5.0 Hz (5 times per second).
-
-### Launch File Parameters
-
-- `frequency` (default: 2.0) - Publish frequency in Hz for the publisher node
-
-## Logging Levels
-
-Both nodes use all five ROS 2 logging levels:
-
-- **DEBUG**: Detailed diagnostic information (initialization details, state information)
-- **INFO**: Normal operational messages (node startup, message publishing/receiving)
-- **WARN**: Warning messages for non-critical issues (high message count, count mismatches)
-- **ERROR**: Error messages for failures (service call failures, empty messages)
-- **FATAL**: Fatal errors that prevent node operation (exceptions in main)
-
-To view logs with different levels, use `rqt_console`:
+**Verify transform:**
 ```bash
-ros2 run rqt_console rqt_console
+ros2 run tf2_ros tf2_echo world talk
+ros2 run tf2_tools view_frames  # Generates frames.pdf
 ```
 
-You can filter logs by level using the logger level GUI in rqt_console.
+## Testing
+
+**Run Catch2 integration tests:**
+```bash
+# Terminal 1: Start publisher
+ros2 run beginner_tutorials publisher
+
+# Terminal 2: Run your Catch2 tests directly
+cd ~/colcon_ws
+./build/beginner_tutorials/test_publisher
+```
+
+**Option 2: Run via colcon (includes all tests including linting):**
+```bash
+# Terminal 1: Start publisher
+ros2 run beginner_tutorials publisher
+
+# Terminal 2: Run all tests
+cd ~/colcon_ws
+colcon test --packages-select beginner_tutorials
+
+# View test results (shows only failures/errors)
+colcon test-result --verbose
+
+# Or view all test results (including passing tests)
+colcon test-result --all --verbose
+```
+
+**Note:** Sourcing the workspace before testing is not necessary. `colcon test` ensures tests run with the correct environment and dependencies.
+
+## ROS 2 Bag Recording
+
+**Record all topics using launch file:**
+```bash
+# Terminal 1: Start publisher
+ros2 run beginner_tutorials publisher
+
+# Terminal 2: Record bag with duration (default: 15 seconds)
+cd ~/colcon_ws
+source install/setup.bash
+ros2 launch beginner_tutorials record_bag.launch.py record_bag:=true duration:=15
+
+# Or specify custom duration (in seconds)
+ros2 launch beginner_tutorials record_bag.launch.py record_bag:=true duration:=10
+
+# For infinite recording (until Ctrl+C), use duration:=0
+ros2 launch beginner_tutorials record_bag.launch.py record_bag:=true duration:=0
+```
+
+**Disable bag recording:**
+```bash
+ros2 launch beginner_tutorials record_bag.launch.py record_bag:=false
+```
+
+**Verify bag contents:**
+```bash
+# List bag directories
+ls results/
+
+# Check bag info (replace with your bag directory name)
+ros2 bag info results/bag_YYYYMMDD_HHMMSS/
+```
+
+**Play back bag file:**
+```bash
+# Terminal 1: Run subscriber only (no publisher)
+ros2 run beginner_tutorials subscriber
+
+# Terminal 2: Play the bag file (use directory path, NOT the .db3 file)
+cd ~/colcon_ws
+source install/setup.bash
+ros2 bag play results/bag_YYYYMMDD_HHMMSS
+
+# Example with full path:
+# ros2 bag play /home/rahulk99/Fall25/ENPM700/Assignments/Assign6/my_beginner_tutorials/results/bag_20251117_210318
+
+# Subscriber should print messages from the bag
+```
 
 ## Package Structure
 
 ```
 beginner_tutorials/
-├── CMakeLists.txt          # Build configuration
-├── package.xml             # Package manifest
-├── LICENSE                 # Apache-2.0 license file
-├── msg/
-│   └── CustomString.msg    # Custom message definition
-├── srv/
-│   └── ChangeString.srv     # Custom service definition
+├── CMakeLists.txt
+├── package.xml
+├── LICENSE
+├── msg/CustomString.msg
+├── srv/ChangeString.srv
 ├── launch/
-│   └── pub_sub.launch.py   # Launch file for both nodes
+│   ├── pub_sub.launch.py
+│   └── record_bag.launch.py
 ├── src/
-│   ├── publisher.cpp       # Publisher node source code
-│   └── subscriber.cpp      # Subscriber node source code
-└── include/
-    └── beginner_tutorials/ # Header files (if needed)
+│   ├── publisher.cpp
+│   └── subscriber.cpp
+├── test/
+│   └── test_publisher.cpp
+└── results/
+    ├── frames.pdf
+    └── bag_YYYYMMDD_HHMMSS/  # Bag directories (created when recording)
 ```
-
-## Custom Message
-
-The `CustomString` message contains:
-- `string data` - The message content
-- `int32 count` - A counter value
-
-## Custom Service
-
-The `ChangeString` service allows dynamic modification of the publisher's base output string:
-- **Request**: `string new_base_string` - The new base string to use
-- **Response**: `bool success` - Success status, `string message` - Status message
-
-## Code Style
-
-The code follows the Google C++ Style Guide with the following modifications:
-- Uses ROS 2 naming conventions for nodes and topics
-- Follows ROS 2 logging practices using _STREAM APIs (RCLCPP_DEBUG_STREAM, RCLCPP_INFO_STREAM, etc.)
-- Uses modern C++ features (smart pointers, chrono literals)
-- Comprehensive Doxygen documentation for all classes and functions
 
 ## License
 
@@ -215,4 +192,3 @@ Apache-2.0
 ## Maintainer
 
 rahulk99 <rahulk99@umd.edu>
-

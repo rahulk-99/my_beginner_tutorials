@@ -15,8 +15,11 @@ def generate_launch_description():
     """
     Generate launch description for publisher and subscriber nodes.
 
-    Returns:
-        LaunchDescription: Launch description with nodes and arguments
+    Returns
+    -------
+    LaunchDescription
+        Launch description with nodes and arguments
+
     """
     # Declare launch argument for publish frequency
     frequency_arg = DeclareLaunchArgument(
@@ -49,4 +52,3 @@ def generate_launch_description():
         publisher_node,
         subscriber_node
     ])
-
