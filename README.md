@@ -114,6 +114,55 @@ colcon test-result --all --verbose
 
 **Note:** Sourcing the workspace before testing is not necessary. `colcon test` ensures tests run with the correct environment and dependencies.
 
+## ROS 2 Bag Recording
+
+**Record all topics using launch file:**
+```bash
+# Terminal 1: Start publisher
+ros2 run beginner_tutorials publisher
+
+# Terminal 2: Record bag with duration (default: 15 seconds)
+cd ~/colcon_ws
+source install/setup.bash
+ros2 launch beginner_tutorials record_bag.launch.py record_bag:=true duration:=15
+
+# Or specify custom duration (in seconds)
+ros2 launch beginner_tutorials record_bag.launch.py record_bag:=true duration:=10
+
+# For infinite recording (until Ctrl+C), use duration:=0
+ros2 launch beginner_tutorials record_bag.launch.py record_bag:=true duration:=0
+```
+
+**Disable bag recording:**
+```bash
+ros2 launch beginner_tutorials record_bag.launch.py record_bag:=false
+```
+
+**Verify bag contents:**
+```bash
+# List bag directories
+ls results/
+
+# Check bag info (replace with your bag directory name)
+ros2 bag info results/bag_YYYYMMDD_HHMMSS/
+```
+
+**Play back bag file:**
+```bash
+# Terminal 1: Run subscriber only (no publisher)
+ros2 run beginner_tutorials subscriber
+
+# Terminal 2: Play the bag file (use directory path, NOT the .db3 file)
+cd ~/colcon_ws
+source install/setup.bash
+ros2 bag play results/bag_YYYYMMDD_HHMMSS
+
+# Example with full path:
+# ros2 bag play /home/rahulk99/Fall25/ENPM700/Assignments/Assign6/my_beginner_tutorials/results/bag_20251117_210318
+
+# Subscriber should print messages from the bag
+```
+
 ## Package Structure
 
 ```
@@ -124,14 +173,16 @@ beginner_tutorials/
 ├── msg/CustomString.msg
 ├── srv/ChangeString.srv
 ├── launch/
-│   └── pub_sub.launch.py
+│   ├── pub_sub.launch.py
+│   └── record_bag.launch.py
 ├── src/
 │   ├── publisher.cpp
 │   └── subscriber.cpp
 ├── test/
 │   └── test_publisher.cpp
 └── results/
-    └── frames.pdf
+    ├── frames.pdf
+    └── bag_YYYYMMDD_HHMMSS/  # Bag directories (created when recording)
 ```
 
 ## License
